@@ -443,95 +443,335 @@ INDEX_HTML = """<!doctype html>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>CML Studio — Concurrent Car Mistake Learner</title>
+<title>Neural Maze Racer — CML Studio</title>
 <style>
-  body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#e2e8f0; }
-  .topbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 14px; background:#1e293b; border-bottom:1px solid #334155; }
-  .topbar label { font-size:13px; font-weight:600; color:#cbd5e1; }
-  select, input[type=number] { background:#0f172a; color:#e2e8f0; border:1px solid #475569; border-radius:4px; padding:4px 7px; }
-  button, a.btn { border:none; border-radius:5px; padding:6px 11px; font-weight:600; cursor:pointer; color:#fff; background:#334155; text-decoration:none; font-size:13px; display:inline-block; }
-  button:hover, a.btn:hover { filter:brightness(1.12); }
-  .btn-primary { background:#2563eb; }
-  .btn-green { background:#16a34a; }
-  .btn-red { background:#dc2626; }
-  .btn-purple { background:#9333ea; }
-  .btn-amber { background:#d97706; }
-  .btn-cyan { background:#0ea5e9; }
-  .main { display:grid; grid-template-columns: 620px 1fr; gap:14px; padding:14px; }
-  @media (max-width: 980px) { .main { grid-template-columns: 1fr; } }
-  .card { background:#1e293b; border:1px solid #334155; border-radius:8px; padding:12px; }
-  .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size:12px; white-space:pre-line; }
-  .box { background:#0f172a; border:1px solid #334155; border-radius:6px; padding:8px; margin-top:8px; }
-  .table-wrap { max-height:280px; overflow:auto; border:1px solid #334155; border-radius:6px; background:#0f172a; }
-  table { width:100%; border-collapse:collapse; font-size:12px; }
-  th, td { padding:6px 8px; border-bottom:1px solid #1e293b; text-align:right; }
-  th { background:#162033; color:#94a3b8; position:sticky; top:0; }
-  td:nth-child(2), th:nth-child(2), td:nth-child(3), th:nth-child(3) { text-align:left; }
-  .badge { padding:2px 6px; border-radius:999px; font-size:11px; font-weight:700; text-transform:uppercase; }
-  .b-shared { background:rgba(59,130,246,0.2); color:#93c5fd; border:1px solid #3b82f6; }
-  .b-solo { background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid #f59e0b; }
-  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
-  .logbox { height:180px; overflow-y:auto; background:#0f172a; border:1px solid #334155; border-radius:6px; padding:8px; font-family:monospace; font-size:12px; margin-top:8px; }
-  canvas { display:block; width:100%; max-width:595px; aspect-ratio:1/1; border-radius:6px; border:1px solid #334155; background:#111827; }
+  :root {
+    --bg-deep: #050816;
+    --bg-panel: rgba(13, 19, 43, 0.86);
+    --bg-card: rgba(9, 14, 34, 0.92);
+    --border-glow: rgba(99, 102, 241, 0.28);
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --blue-grad: linear-gradient(135deg, #2563eb, #1d4ed8);
+    --purple-grad: linear-gradient(135deg, #7c3aed, #5b21b6);
+    --green-grad: linear-gradient(135deg, #10b981, #059669);
+    --red-grad: linear-gradient(135deg, #ef4444, #dc2626);
+    --amber-grad: linear-gradient(135deg, #f59e0b, #d97706);
+    --cyan-grad: linear-gradient(135deg, #06b6d4, #0284c7);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.16), transparent 45%),
+      radial-gradient(circle at 82% 15%, rgba(139, 92, 246, 0.18), transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.12), transparent 50%),
+      var(--bg-deep);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top App Bar */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: rgba(10, 14, 34, 0.92);
+    border-bottom: 1px solid var(--border-glow);
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--purple-grad);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #fff;
+    box-shadow: 0 0 18px rgba(124, 58, 237, 0.55);
+  }
+  .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .host-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-glow);
+    font-family: ui-monospace, monospace; font-size: 12px; color: #cbd5e1;
+  }
+  .pulse-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+  .header-right { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted); }
+
+  /* Shell: Sidebar + Content */
+  .shell { display: flex; flex: 1; min-height: 0; }
+  .sidebar {
+    width: 74px;
+    background: rgba(10, 15, 36, 0.85);
+    border-right: 1px solid var(--border-subtle);
+    padding: 14px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .nav-item {
+    width: 58px; padding: 9px 4px; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+    text-decoration: none;
+  }
+  .nav-item:hover, .nav-item.active {
+    color: #fff;
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(129, 140, 248, 0.45);
+    box-shadow: 0 0 14px rgba(99, 102, 241, 0.22);
+  }
+  .nav-ico { font-size: 16px; }
+
+  .workspace { flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* Control Strips */
+  .toolbar-row {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 12px;
+    padding: 9px 12px;
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+  }
+  .ctrl-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(7, 11, 28, 0.85);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px; padding: 4px 9px;
+    font-size: 12px; color: var(--text-muted); font-weight: 600;
+  }
+  select, input[type=number], input[type=text] {
+    background: transparent; color: #f8fafc; border: none; outline: none;
+    font-size: 12px; font-weight: 600;
+  }
+  select option { background: #0f172a; color: #f8fafc; }
+  input[type=number] { width: 52px; }
+  input[type=text] { width: 112px; }
+
+  button, a.btn {
+    border: none; border-radius: 8px; padding: 7px 13px;
+    font-size: 12px; font-weight: 700; cursor: pointer; color: #fff;
+    background: rgba(51, 65, 85, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+  }
+  button:hover, a.btn:hover { filter: brightness(1.14); transform: translateY(-1px); }
+  .btn-primary { background: var(--blue-grad); box-shadow: 0 0 14px rgba(37, 99, 235, 0.35); }
+  .btn-green { background: var(--green-grad); box-shadow: 0 0 14px rgba(16, 185, 129, 0.35); }
+  .btn-red { background: var(--red-grad); box-shadow: 0 0 14px rgba(239, 68, 68, 0.35); }
+  .btn-purple { background: var(--purple-grad); box-shadow: 0 0 14px rgba(124, 58, 237, 0.35); }
+  .btn-amber { background: var(--amber-grad); box-shadow: 0 0 14px rgba(245, 158, 11, 0.35); }
+  .btn-cyan { background: var(--cyan-grad); box-shadow: 0 0 14px rgba(6, 182, 212, 0.35); }
+
+  /* Main 2-column grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 560px) 1fr;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 1020px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+  }
+  .glass-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    display: flex; flex-direction: column;
+  }
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; font-size: 14px; font-weight: 700;
+  }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7; font-size: 11px; font-weight: 700;
+  }
+
+  canvas {
+    width: 100%; max-width: 530px; aspect-ratio: 1/1;
+    display: block; margin: 0 auto;
+    border-radius: 10px;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    background: #060b1d;
+    box-shadow: inset 0 0 28px rgba(15, 23, 42, 0.9);
+  }
+
+  .right-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .table-wrap {
+    max-height: 295px; overflow: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px; background: var(--bg-card);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); text-align: right; }
+  th {
+    background: rgba(15, 23, 52, 0.96); color: var(--text-muted);
+    font-weight: 600; position: sticky; top: 0; z-index: 1;
+  }
+  td:nth-child(2), th:nth-child(2), td:nth-child(3), th:nth-child(3) { text-align: left; }
+  tr:hover td { background: rgba(59, 130, 246, 0.08); }
+
+  .badge {
+    padding: 2px 8px; border-radius: 999px; font-size: 10px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .b-shared { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.55); }
+  .b-solo { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.55); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+  .mono-bar {
+    background: var(--bg-card); border: 1px solid var(--border-subtle);
+    border-radius: 8px; padding: 8px 11px; margin-top: 9px;
+    font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11.5px; white-space: pre-line;
+  }
+  .logbox {
+    height: 155px; overflow-y: auto;
+    background: var(--bg-card); border: 1px solid var(--border-subtle);
+    border-radius: 9px; padding: 9px 11px;
+    font-family: ui-monospace, monospace; font-size: 11.5px; color: #cbd5e1;
+  }
+  .logbox div { padding: 2px 0; border-bottom: 1px solid rgba(30, 41, 59, 0.35); }
+
+  .footer-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 18px; font-size: 11px; color: var(--text-muted);
+    background: rgba(8, 12, 28, 0.92);
+    border-top: 1px solid var(--border-subtle);
+  }
 </style>
 </head>
 <body>
-<div class="topbar">
-  <label>Size:</label>
-  <select id="sizeSel"><option value="9">9x9</option><option value="15" selected>15x15</option><option value="21">21x21</option></select>
-  <label>Seed:</label>
-  <input id="seedInp" type="number" value="42" style="width:72px"/>
-  <label>Cars:</label>
-  <input id="carsInp" type="number" value="10" min="2" max="10" style="width:54px"/>
-  <label>Agent:</label>
-  <select id="agentSel"><option value="neural" selected>Neural Net (MLP)</option><option value="linear">Linear Q</option></select>
-  <button class="btn-primary" onclick="loadMap()">New Map</button>
-  <button id="runBtn" class="btn-green" onclick="toggleRun()">▶ Start</button>
-  <button onclick="stepOnce()">Step</button>
-  <button onclick="nextRace()">Next Race</button>
-  <label>Speed:</label>
-  <select id="speedSel"><option value="1">1x</option><option value="5" selected>5x Fast</option><option value="20">20x Turbo</option><option value="50">50x Max</option></select>
-  <button class="btn-purple" onclick="startTournament()">Tournament (Until 1 Left)</button>
-  <input id="npNameInp" type="text" placeholder="Player name" style="width:105px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:4px;padding:4px 7px;"/>
-  <button class="btn-cyan" onclick="startNewPlayer()">Train New Player</button>
-  <button id="btnSaveNp" class="btn-primary" onclick="saveNewPlayer()" style="display:none;">Save Player</button>
-  <button id="btnAddNpRace" class="btn-green" onclick="addNewPlayerToRace()" style="display:none;">Race Trained Players</button>
-  <button id="btnMasterAfterRace" class="btn-amber" onclick="masterAfterRace()" style="display:none;">Master After Race (Fast)</button>
-  <button class="btn-purple" onclick="runElimRace()">Elimination Race</button>
-  <button class="btn-purple" onclick="runProgRace()">Prog Race 9→15→21</button>
-  <a id="raceReportLink" class="btn btn-cyan" href="#" target="_blank" style="display:none;">View Race Report</a>
-  <button class="btn-amber" onclick="runExp()">Run Experiment</button>
-</div>
-
-<div class="main">
-  <div class="card">
-    <canvas id="gridCanvas" width="595" height="595"></canvas>
-    <div id="statusLine" class="mono" style="margin-top:8px;color:#94a3b8;">Ready</div>
-  </div>
-  <div class="card">
-    <div style="font-size:14px;font-weight:700;margin-bottom:6px;">Concurrent Cars Live Leaderboard</div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>#</th><th>Car</th><th>Type</th><th>Status</th><th>Steps</th><th>Cells</th><th>T</th><th>Crashes</th><th>Wrong</th><th>Dead End</th></tr>
-        </thead>
-        <tbody id="leaderBody"></tbody>
-      </table>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <div class="brand-title">Neural Maze Racer</div>
+      <div class="host-pill"><span class="pulse-dot"></span> <span id="hostLabel">127.0.0.1 : 8791</span></div>
     </div>
-    <div id="kbBox" class="box mono" style="color:#fde047;"></div>
-    <div id="npBox" class="box mono" style="color:#67e8f9;display:none;"></div>
-    <div id="rosterBox" class="box mono" style="color:#86efac;display:none;"></div>
-    <div id="reportSummaryBox" class="box mono" style="color:#7dd3fc;display:none;"></div>
-    <div style="font-size:13px;font-weight:700;margin-top:10px;">Event &amp; Report Log</div>
-    <div id="logBox" class="logbox"></div>
+    <div class="header-right">
+      <span>CML: Car Mistake Learner</span>
+      <span>•</span>
+      <span id="statusLine" style="color:#93c5fd;">Ready</span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar">
+      <a class="nav-item active" href="#"><span class="nav-ico">⌂</span>Dashboard</a>
+      <a class="nav-item" href="#trackCard"><span class="nav-ico">⚑</span>Races</a>
+      <a class="nav-item" href="#logCard"><span class="nav-ico">▤</span>Reports</a>
+      <a class="nav-item" href="#kbBox"><span class="nav-ico">⚙</span>KB</a>
+    </nav>
+
+    <div class="workspace">
+      <div class="toolbar-row">
+        <div class="ctrl-pill">Size <select id="sizeSel"><option value="9">9x9</option><option value="15" selected>15x15</option><option value="21">21x21</option></select></div>
+        <div class="ctrl-pill">Seed <input id="seedInp" type="number" value="42"/></div>
+        <div class="ctrl-pill">Cars <input id="carsInp" type="number" value="10" min="2" max="10"/></div>
+        <div class="ctrl-pill">Agent <select id="agentSel"><option value="neural" selected>Neural Net (MLP)</option><option value="linear">Linear Q</option></select></div>
+        <div class="ctrl-pill">Speed <select id="speedSel"><option value="1">1x</option><option value="5" selected>5x Fast</option><option value="20">20x Turbo</option><option value="50">50x Max</option></select></div>
+        <button class="btn-primary" onclick="loadMap()">New Map</button>
+        <button id="runBtn" class="btn-green" onclick="toggleRun()">▶ Start</button>
+        <button onclick="stepOnce()">Step</button>
+        <button onclick="nextRace()">Next Race</button>
+        <button class="btn-purple" onclick="startTournament()">Tournament (Until 1 Left)</button>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="ctrl-pill">Player <input id="npNameInp" type="text" placeholder="e.g. Turbo"/></div>
+        <button class="btn-cyan" onclick="startNewPlayer()">▶ Train New Player</button>
+        <button id="btnSaveNp" class="btn-primary" onclick="saveNewPlayer()" style="display:none;">Save Player</button>
+        <button id="btnAddNpRace" class="btn-green" onclick="addNewPlayerToRace()" style="display:none;">Race Trained Players</button>
+        <button id="btnMasterAfterRace" class="btn-amber" onclick="masterAfterRace()" style="display:none;">Master After Race (Fast)</button>
+        <button class="btn-purple" onclick="runElimRace()">Elimination Race</button>
+        <button class="btn-purple" onclick="runProgRace()">Prog Race 9→15→21</button>
+        <a id="raceReportLink" class="btn btn-cyan" href="#" target="_blank" style="display:none;">View Race Report</a>
+        <button class="btn-amber" onclick="runExp()">Run Experiment</button>
+      </div>
+
+      <div class="main-grid">
+        <section id="trackCard" class="glass-card">
+          <div class="card-hdr">
+            <span>Race Track</span>
+            <div class="legend">
+              <span><i class="dot" style="background:#22c55e;"></i>Car</span>
+              <span><i class="dot" style="background:#f43f5e;"></i>Finish</span>
+              <span><i class="dot" style="background:#f59e0b;"></i>Oil</span>
+              <span><i class="dot" style="background:#3b82f6;"></i>Start</span>
+            </div>
+          </div>
+          <canvas id="gridCanvas" width="530" height="530"></canvas>
+        </section>
+
+        <section class="right-stack">
+          <div class="glass-card">
+            <div class="card-hdr">
+              <span>Concurrent Cars Live Leaderboard</span>
+              <span class="live-pill"><span class="pulse-dot"></span>Live</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>Car</th><th>Type</th><th>Status</th><th>Steps</th><th>Cells</th><th>T</th><th>Crashes</th><th>Wrong</th><th>Dead</th></tr>
+                </thead>
+                <tbody id="leaderBody"></tbody>
+              </table>
+            </div>
+            <div id="kbBox" class="mono-bar" style="color:#fde047;"></div>
+            <div id="npBox" class="mono-bar" style="color:#67e8f9;display:none;"></div>
+            <div id="rosterBox" class="mono-bar" style="color:#86efac;display:none;"></div>
+            <div id="reportSummaryBox" class="mono-bar" style="color:#93c5fd;display:none;"></div>
+          </div>
+
+          <div id="logCard" class="glass-card" style="flex:1;">
+            <div class="card-hdr">
+              <span>Event &amp; Report Log</span>
+              <span style="font-size:11px;color:var(--text-muted);">Live Stream</span>
+            </div>
+            <div id="logBox" class="logbox"></div>
+          </div>
+        </section>
+      </div>
+    </div>
   </div>
-</div>
+
+  <footer class="footer-bar">
+    <span><span class="pulse-dot" style="display:inline-block;margin-right:6px;"></span>System Online</span>
+    <span>Neural Maze Racer v2.0</span>
+  </footer>
 
 <script>
+document.getElementById('hostLabel').textContent = window.location.host || '127.0.0.1 : 8791';
 let running = false;
 let npRunning = false;
 let timer = null;
-const CELL_COLORS = {0:'#1e293b', 1:'#020617', 2:'#7f1d1d', 3:'#854d0e', 4:'#1d4ed8', 5:'#15803d'};
+const CELL_COLORS = {
+  0: '#0f1d45', // corridor
+  1: '#050817', // wall
+  2: '#7f1d1d', // barrier
+  3: '#d97706', // oil
+  4: '#2563eb', // start
+  5: '#f43f5e'  // finish
+};
 
 async function api(path, payload) {
   const opts = payload !== undefined
@@ -618,7 +858,7 @@ async function stepOnce() {
 
 async function masterAfterRace() {
   stopRun();
-  document.getElementById('statusLine').textContent = 'Training participating players to mastery from other players mistakes...';
+  document.getElementById('statusLine').textContent = 'Training players to mastery from other mistakes...';
   await api('/api/post_race_mastery', {max_episodes: 25, fast_mode: true});
 }
 
@@ -648,7 +888,7 @@ async function tick() {
 
 async function runElimRace() {
   stopRun();
-  document.getElementById('statusLine').textContent = 'Running Elimination Race (6 -> 3 -> 2 -> 1)...';
+  document.getElementById('statusLine').textContent = 'Running Elimination Race...';
   await api('/api/race', {});
 }
 
@@ -673,18 +913,21 @@ function render(d) {
 
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
-      ctx.fillStyle = CELL_COLORS[d.cells[r][c]] || '#1e293b';
-      ctx.fillRect(c*px, r*px, px, px);
-      ctx.strokeStyle = '#0f172a';
-      ctx.strokeRect(c*px, r*px, px, px);
+      const cell = d.cells[r][c];
+      ctx.fillStyle = CELL_COLORS[cell] || '#0f1d45';
+      ctx.fillRect(c*px + 0.5, r*px + 0.5, px - 1, px - 1);
+      if (cell === 4 || cell === 5) {
+        ctx.strokeStyle = cell === 4 ? '#60a5fa' : '#fb7185';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(c*px + 1, r*px + 1, px - 2, px - 2);
+      }
     }
   }
 
-  // Draw all cars' trails & positions concurrently
   d.cars.forEach(car => {
     if (car.trail.length > 1) {
-      ctx.strokeStyle = car.color + '66';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = car.color + '88';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       car.trail.forEach((p, idx) => {
         const x = (p[1]+0.5)*px, y = (p[0]+0.5)*px;
@@ -696,12 +939,16 @@ function render(d) {
     const ox = ((car.num % 3) - 1) * (px * 0.14);
     const oy = (Math.floor(car.num / 3) % 3 - 1) * (px * 0.14);
     const cx = (cc+0.5)*px + ox, cy = (cr+0.5)*px + oy;
+    ctx.save();
+    ctx.shadowColor = car.color;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.arc(cx, cy, px*0.27, 0, Math.PI*2);
+    ctx.arc(cx, cy, px*0.28, 0, Math.PI*2);
     ctx.fillStyle = car.color;
     ctx.fill();
+    ctx.restore();
     ctx.lineWidth = car.condition === 'shared' ? 2 : 1;
-    ctx.strokeStyle = car.condition === 'shared' ? '#ffffff' : '#0f172a';
+    ctx.strokeStyle = car.condition === 'shared' ? '#ffffff' : '#050817';
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
@@ -711,7 +958,6 @@ function render(d) {
     ctx.fillText(String(car.num), cx, cy + 0.5);
   });
 
-  // Draw New Player if active
   if (d.new_player && d.new_player.active) {
     const np = d.new_player;
     if (np.trail.length > 1) {
@@ -726,15 +972,21 @@ function render(d) {
     }
     const [nr, nc] = np.pos;
     const nx = (nc+0.5)*px, ny = (nr+0.5)*px;
+    ctx.save();
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(nx, ny, px*0.34, 0, Math.PI*2);
     ctx.fillStyle = '#06b6d4';
     ctx.fill();
+    ctx.restore();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
     ctx.font = `bold ${Math.max(8, Math.floor(px*0.26))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillText(np.name ? np.name.slice(0, 6) : 'NEW', nx, ny + 0.5);
   }
 
@@ -754,13 +1006,13 @@ function render(d) {
   `).join('');
 
   const tourneyInfo = d.tournament_mode
-    ? (d.champion ? ` | CHAMPION: ${d.champion}` : ` | Tournament: ${d.cars.length} left (Eliminated: ${d.eliminated_cars.join(', ') || 'none'})`)
+    ? (d.champion ? ` | CHAMPION: ${d.champion}` : ` | Tournament: ${d.cars.length} left`)
     : '';
   document.getElementById('kbBox').textContent =
     `Agent: ${d.agent_type.toUpperCase()} | Race #${d.race_num} | Step ${d.step_count}/${d.max_steps} | KB: v${d.kb.version} (${d.kb.buffer} shared mistakes)${tourneyInfo}`;
 
   document.getElementById('statusLine').textContent =
-    `Map ${d.size}x${d.size} | Seed ${d.seed} | Shortest BFS=${d.shortest_bfs} | ${d.cars.length} Concurrent Cars`;
+    `${d.size}x${d.size} | Seed ${d.seed} | BFS=${d.shortest_bfs} | ${d.cars.length} Cars`;
 
   const npBox = document.getElementById('npBox');
   const saveBtn = document.getElementById('btnSaveNp');
@@ -797,7 +1049,7 @@ function render(d) {
   masterBtn.style.display = d.race_finished ? 'inline-block' : 'none';
   if (d.race_report_url) {
     rLink.href = d.race_report_url;
-    rLink.style.display = 'inline-block';
+    rLink.style.display = 'inline-flex';
     rSum.style.display = 'block';
     rSum.textContent = d.race_report_summary;
   } else {
