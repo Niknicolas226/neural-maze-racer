@@ -1,0 +1,11 @@
+race_id,round,car_id,map_seed,rank,finished,finish_time,t_score,time_gap,extra_wrong_steps,winner,crashes,wrong_turns,dead_ends,loops,steps_on_oil,steps_taken,cells_travelled,shortest_path_length,efficiency,delta_time,delta_mistakes,kb_entries_added
+full_prog_r1,1,Car-4,8142,1,True,57,79,0,0,True,22,0,0,0,0,57,60,12,0.2000,,,4306
+full_prog_r1,1,Car-8,8142,2,True,57,79,0,0,False,22,0,0,0,0,57,60,12,0.2000,,,4306
+full_prog_r1,1,Car-10,8142,3,True,60,85,6,0,False,25,0,0,0,0,60,60,12,0.2000,,,4306
+full_prog_r1,1,Car-1,8142,4,True,66,92,13,0,False,26,0,0,0,0,66,60,12,0.2000,,,4306
+full_prog_r1,1,Car-9,8142,5,True,357,693,614,0,False,336,0,0,0,0,357,36,12,0.3333,,,4306
+full_prog_r1,1,Car-2,8142,6,True,659,1311,1232,0,False,652,0,0,0,0,659,12,12,1.0000,,,4306
+full_prog_r1,1,Car-3,8142,7,False,,,,0,False,805,0,0,0,0,810,5,12,,,,4306
+full_prog_r1,1,Car-5,8142,8,False,,,,0,False,805,0,0,0,0,810,5,12,,,,4306
+full_prog_r1,1,Car-7,8142,9,False,,,,0,False,805,0,0,0,0,810,5,12,,,,4306
+full_prog_r1,1,Car-6,8142,10,False,,,,2,False,806,2,2,2,0,810,4,12,,,,4306

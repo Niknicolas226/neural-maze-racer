@@ -1,0 +1,7 @@
+race_id,round,car_id,map_seed,rank,finished,finish_time,t_score,time_gap,extra_wrong_steps,winner,crashes,wrong_turns,dead_ends,loops,steps_on_oil,steps_taken,cells_travelled,shortest_path_length,efficiency,delta_time,delta_mistakes,kb_entries_added
+full_prog_r2,2,Car-4,8242,1,True,91,117,0,0,True,26,0,0,0,0,91,120,24,0.2000,,,8863
+full_prog_r2,2,Car-9,8242,2,True,101,127,10,0,False,26,0,0,0,0,101,120,24,0.2000,,,8863
+full_prog_r2,2,Car-10,8242,3,False,,,,25,False,27,25,0,0,0,2250,95,24,,,,8863
+full_prog_r2,2,Car-8,8242,4,False,,,,4,False,2242,4,4,4,0,2250,8,24,,,,8863
+full_prog_r2,2,Car-1,8242,5,False,,,,424,False,746,424,349,1384,5,2250,2318,24,,,,8863
+full_prog_r2,2,Car-2,8242,6,False,,,,595,False,1091,595,260,1559,5,2250,2314,24,,,,8863

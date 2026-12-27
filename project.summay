@@ -1,0 +1,87 @@
+# CML: Car Mistake Learner — Complete Project Summary
+
+## 1. Research Goal & Hypothesis
+**CML: Car Mistake Learner** investigates transfer learning from failure in grid-maze navigation:
+- **Research Question**: Do cars initialized with knowledge of earlier cars' mistakes learn unseen mazes faster than cars learning alone?
+- **Hypothesis**: `Shared` cars reach the 80% success threshold in fewer practice episodes than `Solo` cars, with a larger gain on harder (`21x21`) maps than standard (`15x15`) maps.
+- **Experimental Conditions (5 total)**:
+  1. `solo`: Zero starting weights, no mistake-buffer replay.
+  2. `shared`: Shared starting weights + mistake-buffer replay.
+  3. `shuffled`: Same weight magnitudes and mistake-buffer volume as `shared`, but with non-bias state features permuted and buffer states shuffled (fair control).
+  4. `weights-only`: Shared starting weights only, no mistake-buffer replay.
+  5. `buffer-only`: Zero starting weights, with mistake-buffer replay only.
+
+---
+
+## 2. End-to-End Architecture & File Map
+
+### Core Package (`cml/`)
+- `cml/__init__.py` — Package marker.
+- `cml/grid.py` — Seeded `9x9`, `15x15`, and `21x21` maze generator (`generate_map`) with dead ends, loops (`loop_prob=0.14`), fake shortcuts, oil (`oil_prob=0.08`), and barriers (`barrier_prob=0.04`). Includes `compute_bfs_distances`, `astar_shortest_path` (Manhattan heuristic), and disjoint `build_map_splits`.
+- `cml/env.py` — `CarEnv` 2D grid environment with discrete actions (`FORWARD`, `LEFT`, `RIGHT`, `BRAKE`), speed `0..2`, `35%` oil slip chance, `cells_moved` / `cells_travelled` tracking, and `reset(..., initial_heading=...)` for varied starting headings.
+- `cml/sensors.py` — Car-frame local sensing (`extract_features`, 62 features): bias (1), rotated 5×5 blocked patch (25), rotated 5×5 oil patch (25), 5 distance rays `F/FL/FR/L/R` (5), speed & stopped flags (2), `on_oil` flag (1), goal unit vector & normalized distance (3). Never exposes the global map or BFS path.
+- `cml/logger.py` — `StepRecord` and `EpisodeTracker`. Logs `state_features`, `action`, `reward`, `next_features`, `outcome`, `done`, `race_id`, `round`, `car_id`, `map_seed`, `t`, `position`, `on_oil`, `finished`, `cells_moved`, plus **independent boolean flags**: `crash`, `wrong_step`, `loop`, `dead_end`, and `stuck`.
+- `cml/agent.py` — `LinearQAgent` ($Q(s, a) = w_a^T \phi(s)$ across 4 actions × 62 features) with TD-error clipping `[-10, 10]` and $\varepsilon$-decay from `epsilon_start` to `0.10`.
+- `cml/nn_agent.py` — `NeuralQAgent`: pure-Python 2-layer MLP (`62 -> 32 (ReLU) -> 4`) with He/Xavier initialization, clipped TD backpropagation, and mini-batch experience replay (`replay_capacity=2000`).
+- `cml/kb.py` — Versioned `KnowledgeBase` holding `shared_weights`, severity-weighted & capped `mistake_buffer`, `training_episodes`, and `training_steps`. Supports `save_version` / `load_version` (`kb_v{N}.json`), `create_shuffled_copy`, and `build_agent(..., agent_type="linear" | "neural")`.
+- `cml/trainer.py` —
+  - `RewardConfig` & `compute_step_reward`: $R = k(\gamma \Phi(s') - \Phi(s)) - \text{step\_cost} - \text{penalties} + \text{finish\_reward}$, where $\Phi(s) = -\text{BFS\_distance}(s)$.
+  - `EpisodeResult.path_efficiency`: `shortest_path_length / cells_travelled` (for finished runs only).
+  - `tune_penalties_on_validation` and `select_epsilon_on_validation` (`0.3` vs `1.0`, evaluated with learning and exploration off).
+- `cml/race.py` —
+  - `ConcurrentRaceManager` & `ConcurrentCarSlot`: Runs `2..10` cars concurrently (half `shared`, half `solo`) with `NeuralQAgent` or `LinearQAgent`, feeds shared mistakes to the KB in real time, and auto-generates post-race reports. Supports `tournament_mode=True` ("Until 1 Left"): eliminates the last-place loser after each race, replays its mistakes onto all survivors, and advances until 1 `champion` remains.
+  - `run_progressive_race`: Round 1 (`9x9`, 10 cars → 6 advance), Round 2 (`15x15`, 6 cars → 3 advance), Final (`21x21`, 3 cars → 1 winner). Evaluates 5 runs per car with varied starting headings (`train=False`, `explore=False`), ranks by `finish_rate` then `T = moves + crashes + 2 * oil_steps` (unfinished stays unfinished), logs `time_gap` and `extra_wrong_steps`, saves per-round reports & KB versions with all cars' mistakes, gives survivors equal training on `train_maps`, and runs pre/post-break evaluations on `fixed_eval_maps` (never added to the KB).
+  - `run_elimination_race`: Legacy `6 -> 3 -> 2 -> 1` elimination demo with auto-reporting.
+- `cml/experiment.py` — Separate 10-seed × 10-unseen-map paired experiment (`run_fair_experiment`) across all 5 conditions (`solo`, `shared`, `shuffled`, `weights-only`, `buffer-only`) using the validation-selected `epsilon_start`. Evaluates the 80% threshold (`evaluate_car_on_map`) in test runs with learning and exploration off (`train=False`), and computes paired `wilcoxon_signed_rank` tests, `bootstrap_ci_95` intervals, censored counts, secondary metrics, and zero-shot generalization gap.
+- `cml/report.py` (re-exported at `report.py`) —
+  - `generate_race_report`: Outputs `reports/race_<id>/metrics.csv` and `report.html` (plus `routes.png`, `mistake_heatmap.png`, `learning_curve.png` via `matplotlib` when installed), including `T`, `time_gap`, `extra_wrong_steps`, A* `shortest_path_length`, `cells_travelled`, `efficiency`, round deltas, and factual plain-language summary.
+  - `write_experiment_report`: Generates `results/report.md` and SVG bar charts with 95% CIs across all active conditions.
+- `cml/web.py` — Zero-dependency HTTP+JSON server and responsive HTML5 Canvas Web UI (`http://127.0.0.1:8790`) supporting `9x9` / `15x15` / `21x21`, **Neural Net (MLP)** / **Linear Q**, 2–10 concurrent cars, live leaderboard (`Steps`, `Cells`, `T`, `Crashes`, `Wrong`, `Dead End`), **Tournament (Until 1 Left)**, **Train New Player** (live on-canvas `NEW` marker + trail + episode stats/Q-values), **Prog Race 9→15→21**, **Elimination Race**, **View Race Report**, and **Run Experiment**.
+- `cml/gui.py` — Tkinter desktop GUI (`CML Studio`) with live maze canvas, rotated 5×5 local frame view, Q-values, 5-condition selector, **Neural / Linear** selector, **Prog Race**, **Race Demo**, **Open Report**, and background **Run Experiment**.
+
+### Scripts, Entry Points & Packaging
+- `cml_app.py` — CLI entry point (`--web`, `--port`, `--check`).
+- `scripts/diagnose_seed42.py` — 500-episode diagnostic script for `15x15` seed 42.
+- `scripts/run_full_experiment.py` — End-to-end runner for validation tuning, `15x15` & `21x21` experiments, and race demos.
+- `scripts/build_executable.py` — Builds `dist/cml-studio.pyz`, native Linux ELF `dist/cml-studio`, and `build_windows_exe.bat` (PyInstaller command for Windows `.exe`).
+- `README.md` & `project.summay` — Documentation and full project summary.
+
+---
+
+## 3. Diagnostic Findings (`15x15` Seed 42)
+Observed 500-episode block success rates on `15x15` seed 42 (`shortest_bfs=24`, `step_limit=450`, `epsilon` decaying `1.0 -> 0.10`):
+- **Current `LinearQAgent` (`max_speed=2`, `oil_slip=0.35`)**: `60.00%` (ep 50) → `98.00%` (ep 100) → `100.00%` (ep 150–500).
+- **`LinearQAgent` (`max_speed=1`, no oil slip)**: `64.00%` (ep 50) → `100.00%` (ep 100–500).
+- **Diagnostic `Tabular Q(pos, heading, speed)`**: `80.00%` (ep 50) → `100.00%` (ep 100–500).
+
+**Root Cause of 0/10 Finishes in Early Race Mode**:
+- `CarEnv` and `LinearQAgent` are capable of 100% success on `15x15` seed 42. The 0/10 finish rate occurred because `ConcurrentRaceManager` originally started Race #1 at `epsilon=1.0` (100% random walk for 450 steps) and `run_progressive_race` originally evaluated Round 1 with `train=False` on untrained zero weights.
+- **Fix Applied**: `ConcurrentRaceManager` now starts at `epsilon=0.35` (`0.20` with populated KB) with `0.85` decay and supports `NeuralQAgent`, and `run_progressive_race` runs an initial equal `9x9` practice phase (`initial_train_episodes=15`) before Round 1 evaluation.
+
+---
+
+## 4. Verification & Live Status
+- **Full Test Suite**: `python3 -m unittest discover -s tests -v`
+  - **35/35 tests passed** in `112.324s` across:
+    - `test_phase0_grid.py` (4)
+    - `test_phase1_sensors_logging.py` (3)
+    - `test_phase2_solo.py` (3)
+    - `test_phase3_kb.py` (2)
+    - `test_phase4_race.py` (1)
+    - `test_phase5_experiment.py` (2)
+    - `test_gui_smoke.py` (2)
+    - `test_race_report.py` (6)
+    - `test_upgrades.py` (8)
+    - `test_neural_agent.py` (4)
+- **Live Web Frontend**: Running on host at `http://127.0.0.1:8790` (`./dist/cml-studio --web --port 8790`).
+
+---
+
+## 5. Limitations & Future Extensions
+- **Limitations**:
+  - Compact 62-feature local observations can cause state aliasing across visually similar corridors.
+  - Old or mismatched KB data can cause negative transfer on maps with different layouts.
+  - Discrete 2D grid dynamics (`speed` 0..2, 4 cardinal headings) simplify real-world driving.
+  - `matplotlib` is optional in this environment (PNG charts render automatically when `matplotlib` is installed locally), and Windows `.exe` packaging requires running `build_windows_exe.bat` on Windows.
+- **Future Extensions**:
+  - Mistakes-only vs. all-experience KB ablation, Double Q-learning, $n$-step returns, sensor noise, and moving obstacles.

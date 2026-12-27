@@ -1,0 +1,12 @@
+race_id,round,car_id,map_seed,rank,finished,finish_time,t_score,time_gap,extra_wrong_steps,winner,crashes,wrong_turns,dead_ends,loops,steps_on_oil,steps_taken,cells_travelled,shortest_path_length,efficiency,delta_time,delta_mistakes,kb_entries_added
+elim_42,1,Car-2,1000,1,True,49,70,0,0,True,19,4,0,7,1,49,34,24,0.7059,,,5709
+elim_42,1,Car-5,1000,2,True,69,106,36,4,False,33,8,0,13,2,69,42,24,0.5714,,,5709
+elim_42,1,Car-4,1000,3,True,96,172,102,3,False,38,7,3,11,19,96,44,24,0.5455,,,5709
+elim_42,1,Car-3,1000,4,True,139,210,140,12,False,69,16,2,24,1,139,58,24,0.4138,,,5709
+elim_42,1,Car-6,1000,5,True,264,411,341,41,False,103,45,7,71,22,264,128,24,0.1875,,,5709
+elim_42,1,Car-1,1000,6,False,,,,83,False,170,87,12,157,43,450,233,24,,,,5709
+elim_42,2,Car-2,1002,1,True,114,158,0,0,True,36,23,0,33,4,114,108,38,0.3519,65,62,1331
+elim_42,2,Car-5,1002,2,True,238,341,183,22,False,85,45,5,81,9,238,178,38,0.2135,169,162,1331
+elim_42,2,Car-3,1002,3,False,,,,56,False,170,79,0,142,108,450,185,38,,,280,1331
+elim_42,3,Car-5,1001,1,True,45,69,0,0,True,16,4,3,8,4,45,44,28,0.6364,-193,-185,438
+elim_42,3,Car-2,1001,2,True,44,73,4,0,False,15,3,3,6,7,44,40,28,0.7000,-70,-65,438
